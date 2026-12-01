@@ -1445,7 +1445,7 @@ var confirm_toggler = undefined;
 			}, fbk_delay)
 		}
 
-		function fbk_hide_likebox() {
+		function fbk_hide_likebox(no_ovr = true) {
 			const last_step = () => {
 				ui_fbk.animate([...slidein].reverse(), timing);
 
@@ -1454,17 +1454,15 @@ var confirm_toggler = undefined;
 				}, timing.duration + 20);
 			}
 
-			const ban_like_box = () => {
-				localStorage.setItem(fbk_hide_pref, "true");
-				last_step();
-				alert_info('hiding forever');
-			}
-
-			if(fbk_info == undefined){
+			if(fbk_info == undefined && no_ovr){
 				confirmAction('Dont show again','do you want the react panel to never show again?',() => {
-					ban_like_box();
+					fbk_ban_like_box();
+					// last_step();
+				},false,() => {
+					// last_step();
 				});
 			}
+
 			last_step();
 		}
 		function fbk_like_project(el) {
@@ -1500,4 +1498,47 @@ var confirm_toggler = undefined;
 		const fbk_save_react = (t) => {
 			ui_fbk.classList.add('liked');
 			ui_fbk_verdict.innerHTML = `you ${t}d this, try again tomorrow`;
+		}
+		function fbk_ban_like_box(){
+			confirmAction('Dont show again','do you want the react panel to never show again?',() => {
+				localStorage.setItem(fbk_hide_pref, "true");
+				alert_info('hiding forever');
+				fbk_hide_likebox(false);
+			});
+		}
+		function fbk_leave_comment(el) {
+			const send_comment = (dta) =>{
+				dta.app_alias = fbk_app_alias;
+
+				window[fetch_bypass]('./op/add_comment',dta,'POST').then(d => {
+					responseHandler(d,finalizer,d);
+				}).catch(err => {
+					alert_silent(err.message);
+				})
+			}
+
+			const finalizer = (d) => {
+				if(d == undefined){
+					d = {message: "invalid response"};
+				}
+
+				alert_info(d.message);
+			}
+
+			let inputs = [
+				{
+					field: "alias",
+					label: "leave a nickname",
+					typ: "text"
+				},
+				{
+					field: "comment",
+					label: "your comment",
+					required: true,
+					typ: "textarea"
+				}
+			];
+
+			alert_info("registering comment");
+			get_input("Leave a comment",inputs,send_comment);
 		}
